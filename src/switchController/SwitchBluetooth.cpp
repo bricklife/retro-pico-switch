@@ -79,6 +79,29 @@ void SwitchBluetooth::init(Controller *controller) {
                   switch_bt_report_descriptor);
 }
 
+void SwitchBluetooth::tryReconnect() {
+  bd_addr_t  addr;
+  link_key_t link_key;
+  link_key_type_t type;
+  btstack_link_key_iterator_t it;
+
+  int ok = gap_link_key_iterator_init(&it);
+  if (!ok) {
+    printf("Link key iterator not implemented\n");
+    return;
+  }
+
+  if (gap_link_key_iterator_get_next(&it, addr, link_key, &type)) {
+    printf("Link key found: %s - type %u, key: ", bd_addr_to_str(addr), (int) type);
+    printf_hexdump(link_key, 16);
+    printf("Reconnecting...\n");
+    hid_device_connect(addr, &_hid_cid);
+  } else {
+    printf("Link key not found\n");
+  }
+  gap_link_key_iterator_done(&it);
+}
+
 void packet_handler(SwitchBluetooth *inst, uint8_t packet_type,
                     uint8_t *packet) {
   uint8_t status;
@@ -86,15 +109,25 @@ void packet_handler(SwitchBluetooth *inst, uint8_t packet_type,
     return;
   }
   switch (packet[0]) {
+    case BTSTACK_EVENT_STATE:
+      if (packet[2] == HCI_STATE_WORKING) {
+        inst->tryReconnect();
+      }
+      break;
     case HCI_EVENT_HID_META:
       switch (hci_event_hid_meta_get_subevent_code(packet)) {
         case HID_SUBEVENT_CONNECTION_OPENED:
           status = hid_subevent_connection_opened_get_status(packet);
           if (status) {
             // outgoing connection failed
+            printf("Connection failed, status 0x%02x\n", status);
             inst->setHidCid(0);
+            if (status == ERROR_CODE_PAGE_TIMEOUT) {
+              gap_delete_all_link_keys();
+            }
             return;
           }
+          printf("Connected\n");
           inst->setHidCid(hid_subevent_connection_opened_get_hid_cid(packet));
           hid_device_request_can_send_now_event(inst->getHidCid());
           break;

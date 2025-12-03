@@ -48,8 +48,10 @@ int main() {
 
   if (initParams->controllerType == N64) {
     controller = new N64Controller(initParams);
+    printf("N64 Controller detected\n");
   } else if (initParams->controllerType == Gamecube) {
     controller = new GamecubeController(initParams);
+    printf("Gamecube Controller detected\n");
   }
 
   controller->init();

@@ -72,6 +72,7 @@ void Controller::getResponse(PIO pio, uint sm, uint8_t *response,
       timedOut = time_reached(timeout_us);
     }
     if (timedOut) {
+      printf("Response timeout...\n");
       throw 0;
     }
     uint32_t data = pio_sm_get(pio, sm);

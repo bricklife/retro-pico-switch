@@ -122,9 +122,8 @@ void packet_handler(SwitchBluetooth *inst, uint8_t packet_type,
             // outgoing connection failed
             printf("Connection failed, status 0x%02x\n", status);
             inst->setHidCid(0);
-            if (status == ERROR_CODE_PAGE_TIMEOUT) {
-              gap_delete_all_link_keys();
-            }
+            gap_delete_all_link_keys();
+            printf("Deleted all link kes\n");
             return;
           }
           printf("Connected\n");
